@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sports Meet – Badge & Certificate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Inter:wght@400;500;600&family=Great+Vibes&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#14307f;--blue:#2a63e8;--ink:#1b2236;--mute:#6b7488;--bg:#f3f6fc;--card:#fff;--line:#d9e0ee;--gold:#c9971c}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--navy);color:#fff;padding:28px 20px 56px;text-align:center}
+header h1{font:800 clamp(2rem,7vw,3.2rem)/1 'Barlow Condensed',sans-serif;letter-spacing:.04em;margin:0}
+header p{margin:8px 0 0;opacity:.8}
+main{max-width:560px;margin:-32px auto 40px;padding:0 16px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border-radius:12px 12px 0 0;border:1px solid var(--line);border-bottom:0;overflow:hidden}
+.tabs button{padding:14px;border:0;background:#eaeffa;font:600 1rem Inter,sans-serif;color:var(--mute);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--card);color:var(--navy);box-shadow:inset 0 3px 0 var(--blue)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:0 0 12px 12px;padding:22px}
+.panel[hidden]{display:none}
+label{display:block;font-weight:500;margin:14px 0 6px}
+input{width:100%;padding:12px;border:1px solid var(--line);border-radius:8px;font:1rem Inter,sans-serif}
+input:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.go{margin-top:18px;width:100%;padding:13px;border:0;border-radius:8px;background:var(--blue);color:#fff;font:600 1rem Inter,sans-serif;cursor:pointer}
+.go:disabled{opacity:.6;cursor:wait}
+.msg{margin-top:16px;padding:12px;border-radius:8px;background:#fdecec;color:#8a1c1c;display:none}
+.msg.info{background:#fff6e0;color:#74560a}
+.badge{margin-top:18px;text-align:center;border:2px dashed var(--blue);border-radius:12px;padding:20px;display:none}
+.badge small{color:var(--mute)}
+.badge b{display:block;font:800 4.5rem/1.1 'Barlow Condensed',sans-serif;color:var(--navy)}
+.certs{margin-top:18px;display:grid;gap:18px}
+.certs figure{margin:0}
+.certs canvas{width:100%;height:auto;border:1px solid var(--line);border-radius:6px}
+.certs a{display:block;margin-top:8px;text-align:center;padding:11px;border-radius:8px;background:var(--navy);color:#fff;text-decoration:none;font-weight:600}
+@media (prefers-reduced-motion:no-preference){.badge{animation:pop .25s ease-out}@keyframes pop{from{transform:scale(.96);opacity:0}}}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="ev"></h1>
+  <p>Find your badge number and download your certificate</p>
+</header>
+<main>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="t1" aria-selected="true" aria-controls="p1">Badge</button>
+    <button role="tab" id="t2" aria-selected="false" aria-controls="p2">Certificate</button>
+  </div>
+
+  <section class="panel" id="p1" role="tabpanel" aria-labelledby="t1">
+    <form id="f1">
+      <label for="bn">Full name</label><input id="bn" required autocomplete="name">
+      <label for="bp">Phone number</label><input id="bp" type="tel" inputmode="tel" required autocomplete="tel">
+      <button class="go" type="submit">Show my badge number</button>
+    </form>
+    <div class="msg" id="m1" role="alert"></div>
+    <div class="badge" id="badge"><small>Your badge number</small><b id="bv"></b></div>
+  </section>
+
+  <section class="panel" id="p2" role="tabpanel" aria-labelledby="t2" hidden>
+    <form id="f2">
+      <label for="cp">Phone number</label><input id="cp" type="tel" inputmode="tel" required autocomplete="tel">
+      <label for="cb">Badge number</label><input id="cb" required>
+      <button class="go" type="submit">Show my certificate</button>
+    </form>
+    <div class="msg" id="m2" role="alert"></div>
+    <div class="certs" id="certs"></div>
+  </section>
+</main>
+
+<script>
+/* ===== EDIT THESE ===== */
+const API_URL = 'https://script.google.com/macros/s/AKfycbzsB3K-7dhte6Bzp-hmSsmGYdP0nknO1186WIqupJrJkK3USiLUehrVh0aaHqRzjEha/exec';
+const CFG = {
+  event: 'ATHLON',                       // event name shown on site and certificate
+  org: 'Pravasi Sports Meet · Jeddah',   // line under the event name
+  year: '2026',
+  sign1: ['Organizer Name', 'Chairman'],
+  sign2: ['Organizer Name', 'Sports Convener']
+};
+/* ====================== */
+
+const $ = id => document.getElementById(id);
+$('ev').textContent = CFG.event;
+document.title = CFG.event + ' – Badge & Certificate';
+
+// Tabs
+['t1','t2'].forEach((id, i) => $(id).onclick = () => {
+  ['t1','t2'].forEach((t, j) => { $(t).setAttribute('aria-selected', i === j); $('p' + (j + 1)).hidden = i !== j; });
+});
+
+async function api(params) {
+  const r = await fetch(API_URL + '?' + new URLSearchParams(params));
+  return r.json();
+}
+function show(el, text, info) { el.textContent = text; el.className = 'msg' + (info ? ' info' : ''); el.style.display = 'block'; }
+function busy(form, on) { const b = form.querySelector('.go'); b.disabled = on; b.textContent = on ? 'Searching…' : b.dataset.t || (b.dataset.t = b.textContent); }
+
+$('f1').onsubmit = async e => {
+  e.preventDefault(); const f = e.target; f.querySelector('.go').dataset.t = 'Show my badge number';
+  $('m1').style.display = $('badge').style.display = 'none'; busy(f, true);
+  try {
+    const d = await api({ action: 'badge', name: $('bn').value, phone: $('bp').value });
+    if (d.ok) { $('bv').textContent = d.badge; $('badge').style.display = 'block'; } else show($('m1'), d.error);
+  } catch { show($('m1'), 'Could not reach the server. Check your connection and try again.'); }
+  busy(f, false);
+};
+
+$('f2').onsubmit = async e => {
+  e.preventDefault(); const f = e.target; f.querySelector('.go').dataset.t = 'Show my certificate';
+  $('m2').style.display = 'none'; $('certs').innerHTML = ''; busy(f, true);
+  try {
+    const d = await api({ action: 'certificate', phone: $('cp').value, badge: $('cb').value });
+    if (!d.ok) show($('m2'), d.error);
+    else {
+      await Promise.all([document.fonts.load('90px "Great Vibes"'), document.fonts.load('800 80px "Barlow Condensed"'), document.fonts.load('400 30px Inter')]);
+      const ready = d.certs.filter(c => c.place);
+      const pending = d.certs.filter(c => !c.place).map(c => c.item);
+      if (!d.certs.length) show($('m2'), 'No events are registered for this badge.');
+      else if (!ready.length) show($('m2'), 'Results are not published yet for ' + pending.join(' and ') + '. Please check back later.', true);
+      else if (pending.length) show($('m2'), 'Results are not published yet for ' + pending.join(' and ') + '.', true);
+      ready.forEach(c => addCert(d.name, c));
+    }
+  } catch { show($('m2'), 'Could not reach the server. Check your connection and try again.'); }
+  busy(f, false);
+};
+
+function addCert(name, c) {
+  const cv = document.createElement('canvas'); cv.width = 1240; cv.height = 1754;
+  drawCert(cv.getContext('2d'), name, c);
+  const fig = document.createElement('figure'), a = document.createElement('a');
+  a.textContent = 'Download certificate (' + c.item + ')';
+  a.href = '#'; a.onclick = ev => { ev.preventDefault(); const l = document.createElement('a'); l.download = 'Certificate-' + name.replace(/\W+/g, '_') + '-' + c.item.replace(/\W+/g, '_') + '.png'; l.href = cv.toDataURL('image/png'); l.click(); };
+  fig.append(cv, a); $('certs').append(fig);
+}
+
+function drawCert(g, name, c) {
+  const W = 1240, H = 1754, cx = W / 2, navy = '#14307f', blue = '#2a63e8', mute = '#6b7488', ink = '#1b2236';
+  const T = (txt, y, font, col, ls) => { g.font = font; g.fillStyle = col; g.textAlign = 'center'; g.letterSpacing = ls || '0px'; g.fillText(txt, cx, y); g.letterSpacing = '0px'; };
+  g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+  g.strokeStyle = navy; g.lineWidth = 6; g.strokeRect(40, 40, W - 80, H - 80);
+  g.strokeStyle = blue; g.lineWidth = 2; g.strokeRect(58, 58, W - 116, H - 116);
+
+  T(CFG.event.toUpperCase(), 190, '800 76px "Barlow Condensed"', navy, '8px');
+  T(CFG.org, 240, '400 28px Inter', mute);
+  T('Sports Certificate', 400, '600 120px Inter', navy, '-2px');
+  g.strokeStyle = blue; g.lineWidth = 3; g.beginPath(); g.moveTo(cx - 180, 460); g.lineTo(cx - 25, 460); g.moveTo(cx + 25, 460); g.lineTo(cx + 180, 460); g.stroke();
+  g.fillStyle = blue; g.beginPath(); g.moveTo(cx, 446); g.lineTo(cx + 14, 460); g.lineTo(cx, 474); g.lineTo(cx - 14, 460); g.fill();
+  T('THIS CERTIFICATE IS PROUDLY PRESENTED TO', 580, '400 30px Inter', mute, '3px');
+
+  let fs = 150; g.font = fs + 'px "Great Vibes"';
+  while (g.measureText(name).width > W - 240 && fs > 60) { fs -= 6; g.font = fs + 'px "Great Vibes"'; }
+  T(name, 730, fs + 'px "Great Vibes"', navy);
+  g.strokeStyle = '#b9c3dc'; g.lineWidth = 2; g.beginPath(); g.moveTo(300, 770); g.lineTo(W - 300, 770); g.stroke();
+
+  T('for securing', 880, '400 38px Inter', ink);
+  T(c.place.toUpperCase() + ' PLACE', 990, '800 120px "Barlow Condensed"', navy, '6px');
+  let item = c.item; fs = 52; g.font = '600 ' + fs + 'px Inter';
+  while (g.measureText('in ' + item).width > W - 220 && fs > 28) { fs -= 2; g.font = '600 ' + fs + 'px Inter'; }
+  T('in ' + item, 1070, '600 ' + fs + 'px Inter', blue);
+  T('at ' + CFG.event + ' ' + CFG.year + ', ' + CFG.org.split('·').pop().trim(), 1140, '400 36px Inter', ink);
+
+  // medal
+  const col = { First: '#d4a017', Second: '#9aa3b2', Third: '#b0713a' }[c.place];
+  g.fillStyle = '#2f6df0'; [[-34, 0], [34, 0]].forEach(([dx]) => { g.beginPath(); g.moveTo(cx + dx - 22, 1290); g.lineTo(cx + dx + 22, 1290); g.lineTo(cx + dx + (dx < 0 ? 40 : -40) , 1400); g.lineTo(cx + dx + (dx < 0 ? 0 : 0), 1380); g.closePath(); g.fill(); });
+  g.beginPath(); g.arc(cx, 1270, 86, 0, 7); g.fillStyle = col; g.fill();
+  g.lineWidth = 8; g.strokeStyle = '#fff'; g.stroke();
+  g.beginPath(); g.arc(cx, 1270, 70, 0, 7); g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,.7)'; g.stroke();
+  T({ First: '1', Second: '2', Third: '3' }[c.place], 1306, '800 100px "Barlow Condensed"', '#fff');
+
+  // signatures
+  [[330, CFG.sign1], [W - 330, CFG.sign2]].forEach(([x, s]) => {
+    g.strokeStyle = ink; g.lineWidth = 3; g.beginPath(); g.moveTo(x - 190, 1560); g.lineTo(x + 190, 1560); g.stroke();
+    g.textAlign = 'center'; g.fillStyle = ink; g.font = '600 30px Inter'; g.fillText(s[0], x, 1602);
+    g.fillStyle = mute; g.font = '400 26px Inter'; g.fillText(s[1], x, 1640);
+  });
+}
+</script>
+</body>
+</html>
